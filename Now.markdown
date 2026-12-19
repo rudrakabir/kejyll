@@ -28,24 +28,43 @@ After a shoulder injury on a trip to Goa, i have spent the last year really bumm
 
 I am really enjoying Sabrina Carpenter right now, as well as the movie album from Lakshya.
 
-<div class="lastfm-embed" id="now-lastfm-widget">
-  <h3>Recently Played on Last.fm</h3>
+<section class="now-media" id="now-lastfm-widget" aria-labelledby="now-songs">
+  <div class="media-heading">
+    <h3 id="now-songs">Recently played</h3>
+    <a href="https://www.last.fm/user/rudrakabir" aria-label="View my listening history on Last.fm">Last.fm <span aria-hidden="true">↗</span></a>
+  </div>
   <ol class="lastfm-items" aria-label="Recent completed scrobbles"></ol>
   <p class="lastfm-status" role="status"></p>
-  <p><a href="https://www.last.fm/user/rudrakabir">View my listening history on Last.fm</a></p>
-</div>
+</section>
 <style>
-  #now-lastfm-widget { max-width: 500px; padding: 15px; margin: 15px 0; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; font-family: Arial, sans-serif; color: #34495e; }
-  #now-lastfm-widget h3 { margin-top: 0; color: #2c3e50; }
-  #now-lastfm-widget .lastfm-items { list-style: none; padding: 0; margin: 0; }
-  #now-lastfm-widget li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
-  #now-lastfm-widget li:last-child { border-bottom: 0; }
-  #now-lastfm-widget img { width: 48px; height: 48px; flex: 0 0 48px; object-fit: cover; border-radius: 3px; }
-  #now-lastfm-widget .lastfm-details { min-width: 0; overflow-wrap: anywhere; }
-  #now-lastfm-widget .lastfm-title { font-weight: bold; }
-  #now-lastfm-widget .lastfm-meta { font-size: .85em; }
-  #now-lastfm-widget p { margin: 5px 0; }
-  #now-lastfm-widget .lastfm-status:empty { display: none; }
+  .now-media { margin: 1.75rem 0 2rem; }
+  .now-media .media-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+  .now-media .media-heading h3 { margin: 0; }
+  .now-media .media-heading a { white-space: nowrap; font-size: .94rem; }
+  .now-media .lastfm-items, .now-media .trakt-items { display: grid; gap: 1rem; padding: 0; margin: 0; list-style: none; }
+  .now-media .lastfm-items { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .now-media .trakt-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  .now-media .media-entry { display: grid; align-content: start; gap: .65rem; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .now-media .lastfm-items li { position: relative; }
+  .now-media .lastfm-items a::after { content: ""; position: absolute; inset: 0; }
+  .now-media .lastfm-items a:focus-visible::after { outline: 2px solid currentColor; outline-offset: 4px; }
+  .now-media .artwork { min-width: 0; width: 100%; overflow: hidden; display: grid; place-items: center; aspect-ratio: 1; background: #f1f1f1; color: #666; }
+  .now-media .artwork img { min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: cover; }
+  .now-media .artwork:empty::before { content: "♫"; font-size: 1.5rem; }
+  .now-media .media-title { font-weight: 550; }
+  .now-media .media-meta, .now-media time { display: block; color: #595959; font-size: .9rem; margin-top: .2rem; }
+  .now-media .watch { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); align-items: center; gap: 1rem; }
+  .now-media .watch .artwork { aspect-ratio: 2 / 3; }
+  .now-media .watch .artwork:empty::before { content: "▷"; }
+  .now-media .watch .media-title { font-size: 1.125rem; }
+  .now-media time { font-size: .85rem; margin-top: .5rem; }
+  .now-media .lastfm-status:empty { display: none; }
+  .now-media .lastfm-status { margin-top: .75rem; }
+  @media (max-width: 680px) {
+    .now-media .lastfm-items, .now-media .trakt-items { grid-template-columns: 1fr; }
+    .now-media .media-entry, .now-media .watch { grid-template-columns: clamp(76px, 23vw, 100px) minmax(0, 1fr); align-items: center; gap: 1rem; }
+    .now-media .media-heading h3 { font-size: 1.3rem; }
+  }
 </style>
 <script>
 async function loadNowFeed(url, render, unavailable) {
@@ -104,26 +123,33 @@ async function loadNowFeed(url, render, unavailable) {
     const link = safeURL(item.url, ['www.last.fm', 'last.fm']);
     if (!link || !link.pathname.startsWith('/music/')) throw new Error('Invalid track link');
     const row = document.createElement('li');
+    row.className = 'media-entry';
+    const cover = document.createElement('span');
+    cover.className = 'artwork';
+    row.append(cover);
     const art = safeURL(item.image, ['lastfm.freetls.fastly.net']);
     if (art && !art.pathname.includes('2a96cbd8b46e442fc41c2b86b821562f')) {
       const image = document.createElement('img');
       image.alt = '';
-      image.width = image.height = 48;
+      image.width = image.height = 140;
       image.loading = 'lazy';
       image.referrerPolicy = 'no-referrer';
       image.addEventListener('error', () => image.remove(), { once: true });
       image.src = art.href;
-      row.append(image);
+      cover.append(image);
     }
     const details = document.createElement('div');
     details.className = 'lastfm-details';
     const title = document.createElement('a');
-    title.className = 'lastfm-title';
+    title.className = 'media-title';
     title.href = link.href;
-    title.textContent = item.title;
+    // Keep full credits available even when a featured-artist suffix is long.
+    title.textContent = item.title.replace(/\s+[([](?:feat\.?|ft\.?)\s+.+[)\]]$/i, '') || item.title;
+    title.title = item.title + (item.album ? ' — ' + item.album : '');
+    title.setAttribute('aria-label', title.title);
     const meta = document.createElement('div');
-    meta.className = 'lastfm-meta';
-    meta.textContent = item.artist + (item.album ? ' · ' + item.album : '');
+    meta.className = 'media-meta';
+    meta.textContent = item.artist;
     details.append(title, meta);
     row.append(details);
     return row;
@@ -157,11 +183,13 @@ Includes but not limited to climate change, AI S-risk, and of course the usual s
 
 
 
-<div class="trakt-embed" id="now-trakt-widget">
-  <h3>Last Watched on Trakt</h3>
+<section class="now-media" id="now-trakt-widget" aria-labelledby="now-watches">
+  <div class="media-heading">
+    <h3 id="now-watches">Recently watched</h3>
+    <a href="https://trakt.tv/users/rudrakabir/history" aria-label="View my watch history on Trakt">Trakt <span aria-hidden="true">↗</span></a>
+  </div>
   <div class="trakt-items"></div>
-  <p><a href="https://trakt.tv/users/rudrakabir/history">View my watch history on Trakt</a></p>
-</div>
+</section>
 <script>
 (() => {
   const target = document.querySelector('#now-trakt-widget .trakt-items');
@@ -169,13 +197,6 @@ Includes but not limited to climate change, AI S-risk, and of course the usual s
   const dateFormat = new Intl.DateTimeFormat(undefined, {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
   });
-  function detail(parent, label, value) {
-    const row = document.createElement('p');
-    const name = document.createElement('strong');
-    name.textContent = label + ':';
-    row.append(name, ' ' + value);
-    parent.append(row);
-  }
   function card(item) {
     if (!item || typeof item.title !== 'string' || !item.title.trim() ||
         item.date_precision !== 'day' || !/^\d{4}-\d{2}-\d{2}$/.test(item.watched_at)) {
@@ -186,28 +207,37 @@ Includes but not limited to climate change, AI S-risk, and of course the usual s
       throw new Error('Invalid Trakt watch date');
     }
     const row = document.createElement('div');
-    row.className = 'item';
+    row.className = 'media-entry watch';
+    const cover = document.createElement('span');
+    cover.className = 'artwork';
+    row.append(cover);
     if (typeof item.poster === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w200\/[A-Za-z0-9_.-]+$/.test(item.poster)) {
       const image = document.createElement('img');
-      image.className = 'item-image';
+      image.width = 120;
+      image.height = 180;
+      image.addEventListener('error', () => image.remove(), { once: true });
       image.alt = '';
       image.loading = 'lazy';
       image.src = item.poster;
-      row.append(image);
+      cover.append(image);
     }
     const details = document.createElement('div');
-    details.className = 'item-details';
-    detail(details, item.type === 'episodes' ? 'TV Show' : 'Movie', item.title);
-    if (item.type === 'episodes' && typeof item.episode === 'string') {
-      detail(details, 'Episode', item.episode);
+    const title = document.createElement('div');
+    title.className = 'media-title';
+    title.textContent = item.title;
+    const meta = document.createElement('div');
+    meta.className = 'media-meta';
+    if (item.type === 'episodes') {
+      const code = Number.isInteger(item.season) && Number.isInteger(item.number)
+        ? 'S' + item.season + ' E' + item.number : 'Episode';
+      meta.textContent = code + (typeof item.episode === 'string' ? ' · ' + item.episode : '');
+    } else {
+      meta.textContent = 'Film' + (Number.isInteger(item.year) ? ' · ' + item.year : '');
     }
-    const timestamp = document.createElement('p');
-    timestamp.className = 'timestamp';
     const time = document.createElement('time');
     time.dateTime = item.watched_at;
     time.textContent = dateFormat.format(watched);
-    timestamp.append('Watched: ', time);
-    details.append(timestamp);
+    details.append(title, meta, time);
     row.append(details);
     return row;
   }
