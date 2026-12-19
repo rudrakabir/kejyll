@@ -48,6 +48,40 @@ I am really enjoying Sabrina Carpenter right now, as well as the movie album fro
   #now-lastfm-widget .lastfm-status:empty { display: none; }
 </style>
 <script>
+async function loadNowFeed(url, render, unavailable) {
+  const key = 'now-v1:' + url;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6500);
+    try {
+      const response = await fetch(url, {
+        credentials: 'omit', cache: 'no-cache', signal: controller.signal
+      });
+      if (!response.ok) {
+        if (response.status === 429 || response.status === 403) break;
+        throw new Error('HTTP ' + response.status);
+      }
+      const data = await response.json();
+      render(data);
+      try { localStorage.setItem(key, JSON.stringify({ saved: Date.now(), data })); } catch (_) {}
+      return;
+    } catch (_) {
+      console.warn('Now feed unavailable or invalid', url, attempt + 1);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!attempt) await new Promise(resolve => setTimeout(resolve, 800));
+  }
+  try {
+    const cached = JSON.parse(localStorage.getItem(key));
+    if (cached && Number.isFinite(cached.saved) && Date.now() - cached.saved < 7 * 86400000) {
+      render(cached.data);
+      unavailable('Showing saved history from ' + new Date(cached.saved).toLocaleDateString() + '.');
+      return;
+    }
+  } catch (_) {}
+  unavailable();
+}
 (() => {
   const widget = document.getElementById('now-lastfm-widget');
   const target = widget.querySelector('.lastfm-items');
@@ -94,22 +128,12 @@ I am really enjoying Sabrina Carpenter right now, as well as the movie album fro
     row.append(details);
     return row;
   }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  fetch(feed, { credentials: 'omit', signal: controller.signal })
-    .then(response => {
-      if (!response.ok) throw new Error('Feed unavailable');
-      return response.json();
-    })
-    .then(data => {
-      if (data.version !== 1 || data.user !== 'rudrakabir' || !Array.isArray(data.items) || data.items.length !== 5) {
-        throw new Error('Invalid feed');
-      }
-      const rows = data.items.map(card);
-      target.replaceChildren(...rows);
-    })
-    .catch(() => { status.textContent = 'Recent tracks are temporarily unavailable.'; })
-    .finally(() => clearTimeout(timeout));
+  loadNowFeed(feed, data => {
+    if (data.version !== 1 || data.user !== 'rudrakabir' || !Array.isArray(data.items) || data.items.length !== 5) {
+      throw new Error('Invalid feed');
+    }
+    target.replaceChildren(...data.items.map(card));
+  }, message => { status.textContent = message || 'Recent tracks are temporarily unavailable.'; });
 })();
 </script>
 
@@ -187,17 +211,16 @@ Includes but not limited to climate change, AI S-risk, and of course the usual s
     row.append(details);
     return row;
   }
-  fetch(feed, { credentials: 'omit' })
-    .then(response => {
-      if (!response.ok) throw new Error('Trakt feed unavailable');
-      return response.json();
-    })
-    .then(data => {
-      if (data.version !== 1 || !Array.isArray(data.items)) throw new Error('Invalid Trakt feed');
-      const cards = ['episodes', 'movies'].map(type => card(data.items.find(item => item?.type === type)));
-      target.replaceChildren(...cards);
-    })
-    .catch(() => { target.textContent = 'Recent watch history is temporarily unavailable.'; });
+  loadNowFeed(feed, data => {
+    if (data.version !== 1 || !Array.isArray(data.items) || data.items.length !== 2) {
+      throw new Error('Invalid Trakt feed');
+    }
+    const cards = ['episodes', 'movies'].map(type => card(data.items.find(item => item?.type === type)));
+    target.replaceChildren(...cards);
+  }, message => {
+    if (message) target.append(message);
+    else target.textContent = 'Recent watch history is temporarily unavailable.';
+  });
 })();
 </script>
 
