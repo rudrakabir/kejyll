@@ -3,7 +3,7 @@ layout: page
 title: Now
 permalink: /Now/
 ---
-Updated 11 Nov, 2027 on a hot evening in Dar es Salaam.
+Updated 11 Nov, 2026 on a hot evening in Dar es Salaam.
 
 # Saanjha 
 A lot of this year has been about setting up an ecological repository and syntropic agroforestry project with my family in rural Gujarat. It has been a fun and rewarding journey with many ups and downs.
